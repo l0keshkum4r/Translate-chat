@@ -1,0 +1,78 @@
+/* ============================================================
+   online.css — Right panel: online users / group members
+   ============================================================ */
+
+.online-panel {
+  width: 200px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 16px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.online-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--text-muted);
+}
+
+.online-count { font-weight: 400; }
+
+.online-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.online-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.online-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.online-info { flex: 1; min-width: 0; }
+
+.online-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.you-tag { color: var(--text-muted); font-size: 11px; font-weight: 400; }
+
+.online-lang { font-size: 11px; color: var(--text-muted); }
+
+/* DM button that appears on hover */
+.dm-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 5px;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s, background .15s;
+  flex-shrink: 0;
+}
+.online-user:hover .dm-btn { opacity: 1; }
+.dm-btn:hover { background: var(--accent-light); border-color: var(--accent); }
