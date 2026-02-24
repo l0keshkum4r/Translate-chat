@@ -1,32 +1,36 @@
 // ============================================================
-// JoinScreen.jsx — The landing page where users pick a name
-// and their preferred language before entering the chat
+// JoinScreen.jsx — Pick name + language, then go to chat
 // ============================================================
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { LANGUAGES } from "../languages.js";
+import ColorModePicker from "./ColorModePicker.jsx";
 import "../styles/join.css";
 
 function JoinScreen({ onJoin }) {
   const [username, setUsername] = useState("");
   const [language, setLanguage] = useState("en");
   const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = (e) => {
-    e.preventDefault(); // Prevent page reload
+    e.preventDefault();
 
-    // Basic validation
     if (!username.trim()) {
       setError("Please enter a display name.");
       return;
     }
 
-    // Pass user info up to App.jsx
+    // Save user info in App state, then navigate to chat
     onJoin({ username: username.trim(), language });
+    navigate("/chat");
   };
 
   return (
     <div className="join-container">
+      {/* Color mode picker — fixed top-right */}
+      <ColorModePicker position="top-right" />
       <div className="join-card">
         {/* Header */}
         <div className="join-header">
@@ -35,7 +39,7 @@ function JoinScreen({ onJoin }) {
           <p>Real-time chat with automatic translation</p>
         </div>
 
-        {/* Join Form */}
+        {/* Form */}
         <form onSubmit={handleSubmit} className="join-form">
           <div className="form-group">
             <label htmlFor="username">Your Name</label>
@@ -46,7 +50,7 @@ function JoinScreen({ onJoin }) {
               value={username}
               onChange={(e) => {
                 setUsername(e.target.value);
-                setError(""); // Clear error on change
+                setError("");
               }}
               maxLength={30}
               autoFocus
@@ -60,7 +64,6 @@ function JoinScreen({ onJoin }) {
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
             >
-              {/* Render each supported language as an option */}
               {LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code}>
                   {lang.name}
@@ -72,7 +75,6 @@ function JoinScreen({ onJoin }) {
             </span>
           </div>
 
-          {/* Show validation error if any */}
           {error && <p className="form-error">{error}</p>}
 
           <button type="submit" className="join-btn">

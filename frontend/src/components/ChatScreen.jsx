@@ -13,29 +13,23 @@ import Message from "./Message.jsx";
 import Sidebar from "./Sidebar.jsx";
 import OnlinePanel from "./OnlinePanel.jsx";
 import VoiceRecorder from "./VoiceRecorder.jsx";
+import ColorModePicker from "./ColorModePicker.jsx";
 import "../styles/chat.css";
 
 const API = "http://localhost:4000";
 
 function ChatScreen({ user }) {
-  // ── Conversation state ─────────────────────────────────
-  // activeConv tracks what the user is currently viewing
-  // { type: "room"|"dm"|"group", id: string, label: string }
   const [activeConv, setActiveConv] = useState({
     type: "room",
     id: "general",
     label: "#general",
   });
-
-  // ── Message state ──────────────────────────────────────
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState("");
   const [typingUser, setTypingUser] = useState(null);
   const [systemMsg, setSystemMsg] = useState("");
-
-  // ── Users & navigation ─────────────────────────────────
-  const [allUsers, setAllUsers] = useState([]); // every connected user
-  const [roomUsers, setRoomUsers] = useState([]); // users in current room
+  const [allUsers, setAllUsers] = useState([]);
+  const [roomUsers, setRoomUsers] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [groups, setGroups] = useState([]);
 
@@ -59,43 +53,32 @@ function ChatScreen({ user }) {
 
   // ── Socket event listeners ─────────────────────────────
   useEffect(() => {
-    // Initial join
     socket.emit("join", {
       username: user.username,
       language: user.language,
       room: "general",
     });
 
-    // Chat history received after joining/switching a conversation
     socket.on("message_history", (history) => {
       setMessages(history);
     });
 
-    // A new message in ANY conversation the user is subscribed to
     socket.on("new_message", (msg) => {
-      // Only render this message if it belongs to the conversation
-      // currently open. Messages for other conversations still arrive
-      // (guaranteeing delivery) but are held until the user switches —
-      // at which point history loads fresh from the server.
       setActiveConv((currentConv) => {
         const belongsHere = msg.conversationId === currentConv.id;
         if (belongsHere) {
           setMessages((prev) => {
-            if (prev.some((m) => m.id === msg.id)) return prev; // deduplicate
+            if (prev.some((m) => m.id === msg.id)) return prev;
             return [...prev, msg];
           });
         }
-        return currentConv; // no change to activeConv itself
+        return currentConv;
       });
     });
 
-    // Online users in the current room
     socket.on("users_update", (users) => setRoomUsers(users));
-
-    // ALL connected users (for DM sidebar)
     socket.on("all_users_update", (users) => setAllUsers(users));
 
-    // System announcements
     socket.on("system_message", (msg) => {
       setSystemMsg(msg);
       setTimeout(() => setSystemMsg(""), 4000);
@@ -105,10 +88,8 @@ function ChatScreen({ user }) {
       setTypingUser(isTyping ? username : null);
     });
 
-    // Room list updated (new room created)
     socket.on("rooms_update", setRooms);
 
-    // A new group was created and this user is a member
     socket.on("group_created", (group) => {
       setGroups((prev) =>
         prev.some((g) => (g._id || g.id) === (group._id || group.id))
@@ -117,7 +98,6 @@ function ChatScreen({ user }) {
       );
     });
 
-    // Group membership updated
     socket.on("group_updated", (group) => {
       setGroups((prev) =>
         prev.map((g) =>
@@ -126,10 +106,8 @@ function ChatScreen({ user }) {
       );
     });
 
-    // This user was removed from a group
     socket.on("group_removed", ({ groupId }) => {
       setGroups((prev) => prev.filter((g) => (g._id || g.id) !== groupId));
-      // If currently viewing that group, switch back to general
       setActiveConv((prev) => {
         if (prev.type === "group" && prev.id === groupId) {
           socket.emit("switch_room", { room: "general" });
@@ -139,15 +117,10 @@ function ChatScreen({ user }) {
       });
     });
 
-    // DM opened confirmation from server
     socket.on("dm_opened", ({ withUsername }) => {
-      setActiveConv((prev) => ({
-        ...prev,
-        label: `💬 ${withUsername}`,
-      }));
+      setActiveConv((prev) => ({ ...prev, label: `💬 ${withUsername}` }));
     });
 
-    // Group opened confirmation
     socket.on("group_opened", ({ groupName }) => {
       setActiveConv((prev) => ({ ...prev, label: `👥 ${groupName}` }));
     });
@@ -177,7 +150,6 @@ function ChatScreen({ user }) {
   }, [messages]);
 
   // ── Conversation switching ─────────────────────────────
-
   const handleSelectRoom = (roomName) => {
     if (activeConv.type === "room" && activeConv.id === roomName) return;
     setMessages([]);
@@ -205,7 +177,7 @@ function ChatScreen({ user }) {
     socket.emit("open_group", { groupId });
   };
 
-  // ── Room creation ──────────────────────────────────────
+  // ── Room / Group management ────────────────────────────
   const handleCreateRoom = async (name, description) => {
     try {
       const res = await fetch(`${API}/rooms`, {
@@ -222,7 +194,6 @@ function ChatScreen({ user }) {
     }
   };
 
-  // ── Group creation ─────────────────────────────────────
   const handleCreateGroup = async (name, members) => {
     try {
       const res = await fetch(`${API}/groups`, {
@@ -237,7 +208,6 @@ function ChatScreen({ user }) {
     }
   };
 
-  // ── Add member to group (creator only) ────────────────
   const handleAddMember = async (groupId, username) => {
     try {
       await fetch(`${API}/groups/${groupId}/members`, {
@@ -250,15 +220,12 @@ function ChatScreen({ user }) {
     }
   };
 
-  // ── Leave group ────────────────────────────────────────
   const handleLeaveGroup = async (groupId) => {
     if (!confirm("Leave this group?")) return;
     try {
       await fetch(
         `${API}/groups/${groupId}/members/${encodeURIComponent(user.username)}?requestedBy=${encodeURIComponent(user.username)}`,
-        {
-          method: "DELETE",
-        },
+        { method: "DELETE" },
       );
     } catch (e) {
       console.error(e);
@@ -295,8 +262,7 @@ function ChatScreen({ user }) {
     socket.emit("send_voice", { audioData, transcript: null });
   };
 
-  // ── Determine right panel users ────────────────────────
-  // For rooms: show room users. For groups: show group members who are online.
+  // ── Right panel users ──────────────────────────────────
   const panelUsers = (() => {
     if (activeConv.type === "room") return roomUsers;
     if (activeConv.type === "group") {
@@ -340,7 +306,6 @@ function ChatScreen({ user }) {
           </span>
         </div>
 
-        {/* System message */}
         {systemMsg && <div className="system-banner">{systemMsg}</div>}
 
         {/* Messages */}
@@ -391,6 +356,9 @@ function ChatScreen({ user }) {
           </button>
         </div>
       </main>
+
+      {/* Color mode picker — fixed top-right */}
+      <ColorModePicker position="top-right" />
 
       {/* Right panel — online users / group members */}
       <OnlinePanel
